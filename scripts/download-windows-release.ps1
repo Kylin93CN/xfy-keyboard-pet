@@ -5,9 +5,9 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
-$version = '0.1.0'
+$version = '0.1.1'
 $archive = "xfy-keyboard-pet-v$version-windows-x64-portable.zip"
-$expected = '2aa4f38cab266516a34ebc566deac93e98671b3281181fde4b644e900f1af7ff'
+$expected = '5e47e2d20eeae1ad7e9533ef9f23e3ea988273a80feacd3f377b43d7f1752dae'
 $github = "https://github.com/Kylin93CN/xfy-keyboard-pet/releases/download/v$version/$archive"
 $urls = if ($UseGhProxy) {
     "https://gh-proxy.org/$github"
