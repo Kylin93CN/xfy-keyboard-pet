@@ -12,7 +12,9 @@
 
 ## Windows 免安装版
 
-下载 **v0.1.0 · Windows x64 免安装 ZIP**，完整解压后双击根目录的 `xfy-keyboard-pet.exe`。请保留解压后的目录结构。运行需要 Microsoft Edge WebView2。[GitHub Release](https://github.com/Kylin93CN/xfy-keyboard-pet/releases/tag/v0.1.0) · [GH-Proxy 加速下载](https://gh-proxy.org/https://github.com/Kylin93CN/xfy-keyboard-pet/releases/download/v0.1.0/xfy-keyboard-pet-v0.1.0-windows-x64-portable.zip)
+下载 **v0.1.0 · Windows x64 免安装 ZIP**，完整解压后双击根目录的 `xfy-keyboard-pet.exe`。请保留解压后的目录结构。运行需要 Microsoft Edge WebView2。
+
+[Gitee 直接下载 ZIP](https://gitee.com/kylin93/xfy-keyboard-pet/releases/download/v0.1.0/xfy-keyboard-pet-v0.1.0-windows-x64-portable.zip) · [Gitee SHA-256 校验文件](https://gitee.com/kylin93/xfy-keyboard-pet/releases/download/v0.1.0/xfy-keyboard-pet-v0.1.0-windows-x64-portable.zip.sha256) · [GitHub Release](https://github.com/Kylin93CN/xfy-keyboard-pet/releases/tag/v0.1.0) · [GH-Proxy 加速下载](https://gh-proxy.org/https://github.com/Kylin93CN/xfy-keyboard-pet/releases/download/v0.1.0/xfy-keyboard-pet-v0.1.0-windows-x64-portable.zip)
 
 | 免安装版文件 | 用途 |
 | --- | --- |
@@ -31,7 +33,7 @@
 Expand-Archive -LiteralPath .\release\xfy-keyboard-pet-v0.1.0-windows-x64-portable.zip -DestinationPath .\xfy-keyboard-pet-portable
 ```
 
-如果 Agent 只有本页而没有克隆仓库，可用上面的 Release 链接下载同名 ZIP，解压前用 `Get-FileHash -Algorithm SHA256` 核对以下值。代理只用于公开文件，GitHub 登录和发布操作始终走官方地址。
+如果 Agent 只有本页，可以用上面的 Gitee 链接直接下载 ZIP，解压前用 `Get-FileHash -Algorithm SHA256` 核对以下值。代理只用于公开文件，GitHub 登录和发布操作始终走官方地址。
 
 ```text
 2aa4f38cab266516a34ebc566deac93e98671b3281181fde4b644e900f1af7ff
