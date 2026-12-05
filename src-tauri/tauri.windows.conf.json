@@ -1,0 +1,6 @@
+{
+  "bundle": {
+    "externalBin": [],
+    "resources": { "../native/bin/windows-input.exe": "bin/keyboard-input.exe" }
+  }
+}

@@ -4,13 +4,13 @@
   "version": "0.1.0",
   "description": "小肥鱼和豆包桌宠",
   "private": true,
-  "main": "main.cjs",
   "scripts": {
-    "prestart": "node scripts/build-input.cjs",
-    "start": "electron .",
+    "start": "tauri dev --no-dev-server",
+    "build": "tauri build",
+    "prepare:desktop": "node scripts/prepare-desktop.cjs",
     "test": "node --test tests/*.test.cjs"
   },
   "devDependencies": {
-    "electron": "45.6.1"
+    "@tauri-apps/cli": "2.13.0"
   }
 }

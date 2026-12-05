@@ -21,8 +21,8 @@ let shiftStartedAt = Date.now();
 let leaveFrequency = 'medium';
 let leaveDelaySeconds = 3;
 let leaveDueAt;
+let leaveExpiry;
 let lastLeaveRequestAt = 0;
-let leaveAnimationReady = false;
 let front;
 let operation;
 let currentAction;
@@ -33,7 +33,7 @@ let transition = false;
 let closing = false;
 let audio;
 
-const asset = (owner, action, extension) => `../assets/${owner}/${action}.${extension}`;
+const asset = (owner, action, extension) => desktop.asset(`${owner}/${action}.${extension}`);
 const otherRole = () => role === 'xiaofeiyu' ? 'doubao' : 'xiaofeiyu';
 
 function updateClock() {
@@ -59,7 +59,7 @@ function setRole(owner) {
     shiftStartedAt = Date.now();
     lastLeaveRequestAt = 0;
     leaveDueAt = undefined;
-    leaveRequest.hidden = true;
+    dismissLeaveRequest();
   }
   role = owner;
   faceRubbing.reset();
@@ -221,17 +221,24 @@ function queueLeaveRequest(now = Date.now()) {
 function showLeaveRequest() {
   lastLeaveRequestAt = Date.now();
   leaveRequest.hidden = false;
-  if (leaveAnimationReady) {
-    run(async signal => {
-      await oneShot(role, 'request_leave', signal);
-      await basePose(signal);
-    });
-  } else if (currentAction === idle) run(basePose);
+  leaveExpiry = setTimeout(dismissLeaveRequest, 6_000);
+  run(askToLeave);
+}
+
+function dismissLeaveRequest() {
+  clearTimeout(leaveExpiry);
+  leaveExpiry = undefined;
+  leaveRequest.hidden = true;
+}
+
+async function askToLeave(signal) {
+  await oneShot('xiaofeiyu', 'request_leave', signal, true);
+  await basePose(signal);
 }
 
 async function reactToRefusal(signal) {
   try {
-    await oneShot('xiaofeiyu', 'stomp', signal);
+    await oneShot('xiaofeiyu', 'stomp', signal, true);
     await oneShot('xiaofeiyu', 'idle_upset', signal);
   } finally {
     workstation.restoreKeyboard();
@@ -242,7 +249,7 @@ async function reactToRefusal(signal) {
 leaveRequest.addEventListener('click', event => {
   const choice = event.target.closest('button[data-leave]')?.dataset.leave;
   if (!choice || leaveRequest.hidden || role !== 'xiaofeiyu' || closing) return;
-  leaveRequest.hidden = true;
+  dismissLeaveRequest();
   lastLeaveRequestAt = Date.now();
   if (choice === 'yes') run(handoff, true);
   else run(reactToRefusal);
@@ -251,27 +258,35 @@ leaveRequest.addEventListener('click', event => {
 async function handoff(signal, leaveApproved = false) {
   transition = true;
   leaveDueAt = undefined;
-  leaveRequest.hidden = true;
+  dismissLeaveRequest();
   syncHands();
   const nextRole = otherRole();
   try {
-    if (leaveApproved) await oneShot(role, 'off_duty_dance', signal);
-    await oneShot(role, 'handoff_out', signal, true);
+    await depart(signal, leaveApproved);
     if (signal.aborted) return;
     setRole(nextRole);
     void saveState();
-    await oneShot(role, 'handoff_in', signal, true);
-    await basePose(signal);
+    await arrive(signal, !leaveApproved);
   } finally {
     transition = false;
     syncHands();
   }
 }
 
+async function arrive(signal, announce = false) {
+  if (announce && role === 'doubao') playCue(role, 'handoff_in');
+  if (!reduceMotion.matches) await oneShot(role, 'enter', signal);
+  await basePose(signal);
+}
+
+async function depart(signal, dance) {
+  if (dance) await oneShot(role, 'off_duty_dance', signal, role === 'xiaofeiyu');
+  if (!reduceMotion.matches) await oneShot(role, 'exit', signal);
+}
+
 async function offDuty(signal) {
   try {
-    await oneShot(role, 'off_duty_dance', signal);
-    await oneShot(role, 'off_duty', signal, true);
+    await depart(signal, true);
   } finally {
     desktop.quit();
   }
@@ -295,7 +310,8 @@ button.addEventListener('pointerdown', event => {
   if (event.button !== 0 || event.ctrlKey || !event.isPrimary || pointer || closing || transition) return;
   faceRubbing.reset();
   const pressedHead = interaction.isHeadPoint(event.clientX, event.clientY, stage.getBoundingClientRect());
-  pointer = { id: event.pointerId, x: event.screenX, y: event.screenY, lastX: event.screenX, dragging: false, pressedHead };
+  pointer = { id: event.pointerId, x: event.screenX, y: event.screenY, lastX: event.screenX,
+    grab: { x: event.clientX, y: event.clientY }, dragging: false, pressedHead };
   button.setPointerCapture(event.pointerId);
   scheduleIdle();
 });
@@ -314,9 +330,10 @@ button.addEventListener('pointermove', event => {
     pointer.dragging = true;
     button.classList.add('dragging');
     syncHands();
-    desktop.drag('start');
+    desktop.drag('start', pointer.grab);
     run(async signal => {
-      if (!(await showClip(role, 'grab', true, signal))) await basePose(signal);
+      const pose = reduceMotion.matches ? 'grab' : 'flight';
+      if (!(await showClip(role, pose, true, signal))) await basePose(signal);
     });
   }
   const sway = Math.max(-11, Math.min(11, (pointer.lastX - event.screenX) * .9));
@@ -342,7 +359,7 @@ function handleAction(action) {
   } else if (action === 'off-duty') {
     closing = true;
     leaveDueAt = undefined;
-    leaveRequest.hidden = true;
+    dismissLeaveRequest();
     if (tools.open) tools.close();
     syncHands();
     if (pointer) finishPointer({ pointerId: pointer.id });
@@ -383,14 +400,13 @@ button.addEventListener('contextmenu', event => {
   void showTools().catch(console.error);
 });
 
+window.addEventListener('blur', () => {
+  if (tools.open) tools.close();
+});
+
 tools.addEventListener('click', event => {
   const control = event.target.closest('button[data-command]');
-  if (!control) {
-    const box = tools.getBoundingClientRect();
-    if (event.target === tools && (event.clientX < box.left || event.clientX > box.right
-        || event.clientY < box.top || event.clientY > box.bottom)) tools.close();
-    return;
-  }
+  if (!control) return;
   const { command } = control.dataset;
   if (command === 'toggle-sound') {
     handleAction(command);
@@ -424,8 +440,6 @@ leaveForm.addEventListener('submit', event => {
   }).catch(error => { leaveSettingsStatus.textContent = error.message; });
 });
 
-desktop.onAction(handleAction);
-
 desktop.onInput?.(input => {
   workstation.render(input);
   inputHeld = input.keys.length > 0 || input.buttons.some(Boolean);
@@ -434,17 +448,17 @@ desktop.onInput?.(input => {
   else scheduleIdle();
 });
 
-void desktop.getState().then(state => {
+void desktop.loadAssets().then(() => {
+  desktop.onAction(handleAction);
+  return desktop.getState();
+}).then(state => {
   sound = state.sound;
-  leaveAnimationReady = state.leaveAnimationReady === true;
   leaveFrequency = state.leaveFrequency;
   leaveDelaySeconds = state.leaveDelaySeconds;
   setRole(state.role);
   if (Number.isFinite(state.shiftStartedAt)) shiftStartedAt = state.shiftStartedAt;
   updateClock();
   setInterval(updateClock, 250);
-  run(async signal => {
-    await oneShot(role, 'enter', signal);
-    await basePose(signal);
-  });
+  run(arrive);
+  return desktop.ready();
 }).catch(console.error);

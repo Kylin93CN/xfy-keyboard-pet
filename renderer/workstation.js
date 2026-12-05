@@ -48,8 +48,21 @@ const workstation = (() => {
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const hands = Array.from({ length: 2 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, opacity: 0, initialized: false }));
   const palettes = {
-    xiaofeiyu: { sleeve: '#263b70', seam: '#1e3157', cuff: '#e1e7fa', glow: '#557de2', roots: [.337, .632, .68] },
-    doubao: { sleeve: '#27232b', seam: '#211d24', cuff: '#534450', glow: '#db6871', roots: [.389, .596, .68] },
+    xiaofeiyu: {
+      sleeve: '#263868', seam: '#17274b', glow: '#557de2', roots: [.344, .632, .69],
+      reach: .125, sleeveOverlap: 7, sleeveWidth: 7.2,
+      trim: '#b69a74', cuff: '#fff0e5', skin: '#fff0dc', outline: '#916a68',
+      fingers: new Path2D('M-3 4 Q-2 4 -1.4 5.3 M1.9 5.9 Q2.4 7.1 2.1 8'),
+      palm: new Path2D('M-3.5 -1.5 Q0 -3 3.5 -1 Q5 1 4.6 5 Q4.4 8 2.7 8.2 Q1.9 9.1 .8 8.4 Q-.5 9.1 -1.4 7.5 L-2.7 5.5 Q-4.8 6.1 -4.8 3 Q-4.7 1 -3.5 -1.5Z'),
+      wrist: new Path2D('M-4.6 -3.6 Q0 -2.3 4.6 -3.6 L5 .3 Q4.4 1.8 2.6 1 Q1.6 2.6 0 1.4 Q-1.6 2.6 -2.6 1 Q-4.4 1.8 -5 .3Z'),
+    },
+    doubao: {
+      sleeve: '#2d232a', seam: '#21191e', glow: '#db6871', roots: [.389, .596, .68],
+      trim: '#59444a', cuff: '#38282f', skin: '#ffe1d0', outline: '#91615c',
+      fingers: new Path2D('M-2.4 3.6 Q-.7 3.9 -1 5.9 M1.6 6 Q1.9 7.1 1.5 8'),
+      palm: new Path2D('M-2.8 -1.8 Q.5 -2.9 3.1 -.9 Q4.2 1.1 4 4.2 Q3.7 7.7 1.5 8.1 Q.4 8.9 -.5 7.5 L-1.6 5.9 Q-3.6 6.8 -4 4 Q-4.4 1.6 -2.8 -1.8Z'),
+      wrist: new Path2D('M-4.3 -3.7 Q0 -3 4.3 -3.7 L3.5 -.1 Q0 1 -3.5 -.1Z'),
+    },
   };
   let role = 'xiaofeiyu';
   let pressed = new Set();
@@ -93,35 +106,44 @@ const workstation = (() => {
     if (length < 4 || hand.opacity < .02) return;
     const nx = -dy / length;
     const ny = dx / length;
+    const { sleeveOverlap = 0, sleeveWidth = 5.4 } = palette;
+    const root = { x: start.x - dx / length * sleeveOverlap, y: start.y - dy / length * sleeveOverlap };
     const bend = Math.min(5, length * .16) * (side ? 1 : -1);
     const elbow = { x: start.x + dx * .48 + bend, y: start.y + dy * .61 - 3 };
+    pen.save();
     pen.globalAlpha = hand.opacity;
     pen.lineJoin = 'round';
+    pen.lineCap = 'round';
     pen.beginPath();
-    pen.moveTo(start.x + nx * 4.8, start.y + ny * 4.8);
-    pen.quadraticCurveTo(elbow.x + nx * 4.5, elbow.y + ny * 4.5, end.x + nx * 3.2, end.y + ny * 3.2);
-    pen.lineTo(end.x - nx * 3.2, end.y - ny * 3.2);
-    pen.quadraticCurveTo(elbow.x - nx * 4.5, elbow.y - ny * 4.5, start.x - nx * 4.8, start.y - ny * 4.8);
+    pen.moveTo(root.x + nx * sleeveWidth, root.y + ny * sleeveWidth);
+    pen.quadraticCurveTo(elbow.x + nx * 5.8, elbow.y + ny * 5.8, end.x + nx * 3.9, end.y + ny * 3.9);
+    pen.lineTo(end.x - nx * 3.9, end.y - ny * 3.9);
+    pen.quadraticCurveTo(elbow.x - nx * 5.8, elbow.y - ny * 5.8, root.x - nx * sleeveWidth, root.y - ny * sleeveWidth);
     pen.closePath();
     pen.fillStyle = palette.sleeve;
     pen.fill();
     pen.strokeStyle = palette.seam;
     pen.lineWidth = .8;
     pen.stroke();
+    pen.translate(end.x, end.y);
+    pen.rotate(Math.atan2(dy, dx) - Math.PI / 2);
+    if (side) pen.scale(-1, 1);
+    pen.fillStyle = palette.skin;
+    pen.strokeStyle = palette.outline;
+    pen.fill(palette.palm);
+    pen.stroke(palette.palm);
+    pen.lineWidth = .6;
+    pen.stroke(palette.fingers);
+    pen.fillStyle = palette.cuff;
+    pen.strokeStyle = palette.seam;
+    pen.fill(palette.wrist);
+    pen.stroke(palette.wrist);
     pen.beginPath();
-    pen.moveTo(end.x + nx * 3.3, end.y + ny * 3.3);
-    pen.lineTo(end.x - nx * 3.3, end.y - ny * 3.3);
-    pen.strokeStyle = palette.cuff;
-    pen.lineWidth = 2;
+    pen.moveTo(-3.8, -5.2);
+    pen.quadraticCurveTo(0, -4.2, 3.8, -5.2);
+    pen.strokeStyle = palette.trim;
     pen.stroke();
-    pen.beginPath();
-    pen.ellipse(end.x + dx / length * 2, end.y + dy / length * 2, 4.3, 3.4, Math.atan2(dy, dx) - Math.PI / 2, 0, Math.PI * 2);
-    pen.fillStyle = '#ffddca';
-    pen.fill();
-    pen.strokeStyle = '#a77577';
-    pen.lineWidth = 1;
-    pen.stroke();
-    pen.globalAlpha = 1;
+    pen.restore();
   }
 
   function draw(now) {
@@ -145,7 +167,7 @@ const workstation = (() => {
     lastTime = now;
     const palette = palettes[role];
     const avatar = stage.getBoundingClientRect();
-    const reach = avatar.width * .10;
+    const reach = avatar.width * (palette.reach ?? .1);
     const targets = targetKeys(now, box);
     let settled = true;
     for (const [side, hand] of hands.entries()) {

@@ -1,6 +1,6 @@
 const assert = require('node:assert/strict');
 const { test } = require('node:test');
-const { neutralInput, parseInput } = require('../input-monitor.cjs');
+const { neutralInput, parseInput } = require('../renderer/input-state.js');
 
 test('forwards just the live input state used by the desk', () => {
   const state = {

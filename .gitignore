@@ -1,5 +1,9 @@
 node_modules/
 native/bin/
+src-tauri/binaries/
+src-tauri/gen/
+src-tauri/target/
 dist/
+release/
 .DS_Store
 __pycache__/

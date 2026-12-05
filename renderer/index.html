@@ -3,11 +3,12 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self'; object-src 'none'">
     <title>小肥鱼与豆包</title>
     <link rel="stylesheet" href="pet.css">
     <script src="interaction.js" defer></script>
     <script src="workstation.js" defer></script>
+    <script src="input-state.js" defer></script>
+    <script src="desktop-bridge.js" defer></script>
     <script src="pet.js" defer></script>
   </head>
   <body>
@@ -34,7 +35,7 @@
       <button type="button" data-leave="yes">是</button>
       <button type="button" data-leave="no">否</button>
     </section>
-    <dialog id="tools" aria-labelledby="tools-title">
+    <dialog id="tools" aria-labelledby="tools-title" closedby="any">
       <header class="tools-header">
         <span class="tools-title"><span class="status-dot"></span><strong id="tools-title">小肥鱼</strong><span class="role-status">在岗</span></span>
         <button type="button" data-command="close" class="tools-close" aria-label="关闭工具菜单">×</button>

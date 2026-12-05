@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "dark-glow",
+        "value": "*",
+        "files": [
+          "renderer/index.html"
+        ],
+        "createdAt": "2026-12-05T11:24:50.295Z",
+        "reason": "Developer review: the existing .key.pressed halo is momentary global-keyboard input feedback and is a core interaction requested for this pet."
+      }
+    ]
+  }
+}

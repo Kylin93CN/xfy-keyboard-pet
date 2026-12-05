@@ -43,7 +43,17 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
   transition: transform 150ms ease-out;
 }
 #pet-button:hover #stage { transform: translateY(-2px) rotate(var(--body-lean)); }
-#pet-button.dragging #stage { transform: translateY(-17px) rotate(var(--sway)); }
+#pet-button.dragging #stage {
+  transform: translateY(-30px) rotate(var(--sway)) scale(.9);
+  animation: lift-off 300ms ease-out, hover-in-flight 900ms ease-in-out 300ms infinite;
+}
+@keyframes lift-off {
+  32% { scale: 1.03 .96; }
+  76% { translate: 0 -6px; scale: .98 1.03; }
+}
+@keyframes hover-in-flight {
+  50% { translate: 0 -6px; }
+}
 #stage video {
   position: absolute;
   inset: 0;
@@ -63,6 +73,7 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
   transition: transform 220ms ease, opacity 180ms ease;
 }
 #pet-button:not(.dragging):has(#stage[data-action]:not([data-action="idle"])) #workstation { transform: translateY(38px); opacity: .5; }
+#pet-button[data-role="xiaofeiyu"]:not(.dragging):has(#stage:is([data-action="enter"], [data-action="exit"])) #workstation { opacity: 0; }
 #pet-button:not(.dragging):has(#stage[data-action="stomp"], #stage[data-action="idle_upset"]) #workstation {
   transform: translateY(34px);
   opacity: 1;
@@ -166,7 +177,7 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
   border-radius: 50px;
   background: #fffcf4ed;
   color: var(--ink);
-  font-size: 10px;
+  font-size: 11px;
   line-height: 1.15;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -181,6 +192,7 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
   max-height: calc(100% - 30px);
   margin: auto 14px 22px auto;
   padding: 10px;
+  overflow-y: auto;
   border: 1px solid #dcd5cb;
   border-radius: 17px;
   background: #faf7f0;
@@ -189,6 +201,15 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
   font-size: 13px;
 }
 #tools::backdrop { background: transparent; }
+#tools::-webkit-scrollbar { width: 8px; }
+#tools::-webkit-scrollbar-button { display: none; }
+#tools::-webkit-scrollbar-track { margin-block: 10px; background: transparent; }
+#tools::-webkit-scrollbar-thumb {
+  border: 2px solid transparent;
+  border-radius: 10px;
+  background: #897e72 padding-box;
+}
+#tools::-webkit-scrollbar-thumb:hover { background-color: #685e54; }
 .tools-header { display: flex; align-items: center; justify-content: space-between; padding: 3px 3px 9px 8px; }
 .tools-title { display: flex; align-items: center; gap: 7px; }
 .tools-title strong { font-size: 15px; }
@@ -200,8 +221,8 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
 #tools button:focus-visible { outline: 2px solid #4666a5; outline-offset: -2px; }
 #tools button:hover { background: #ebe5dc; }
 #tools .tools-close { width: 26px; min-height: 26px; padding: 0; justify-content: center; color: #655d56; font-size: 18px; }
-#tools .tools-primary { background: #354872; color: #fffdf6; font-weight: 650; margin-bottom: 3px; }
-#tools[data-role="doubao"] .tools-primary { background: #8a3948; }
+#tools .tools-primary, #tools .tools-primary:hover { background: #354872; color: #fffdf6; font-weight: 650; margin-bottom: 3px; }
+#tools[data-role="doubao"] .tools-primary, #tools[data-role="doubao"] .tools-primary:hover { background: #8a3948; }
 #tools .tools-primary:hover { filter: brightness(1.15); }
 #tools .tools-end { color: #a03d42; border-top: 1px solid #e7dfd4; margin-top: 3px; border-radius: 0 0 7px 7px; }
 .switch { position: relative; width: 26px; height: 14px; border-radius: 14px; background: #b9b0a7; }
@@ -211,6 +232,7 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
 
 @media (prefers-reduced-motion: reduce) {
   #stage { transform: none !important; transition: none; }
+  #pet-button.dragging #stage { animation: none; }
   #workstation, .key, #mouse, #mouse-wheel { transition: none; }
   .keyboard-fragment { transition: none; }
 }
@@ -232,7 +254,7 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
 }
 #leave-request[hidden], #tools button[hidden] { display: none; }
 #tools:has(#leave-settings[open]) > button:not(.tools-end) { display: none; }
-#leave-request > span { color: #596884; font-size: 10px; font-weight: 650; }
+#leave-request > span { color: #596884; font-size: 11px; font-weight: 650; }
 #leave-request p { margin: 4px 0 9px; font-weight: 650; }
 #leave-request button {
   min-width: 45px;
