@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; media-src 'self'; object-src 'none'">
+    <title>小肥鱼与豆包</title>
+    <link rel="stylesheet" href="pet.css">
+    <script src="interaction.js" defer></script>
+    <script src="workstation.js" defer></script>
+    <script src="pet.js" defer></script>
+  </head>
+  <body>
+    <button id="pet-button" type="button" aria-label="小肥鱼桌宠。点击头部互动，按住拖动，右键打开菜单。">
+      <span id="stage" aria-hidden="true">
+        <video muted playsinline disablepictureinpicture></video>
+        <video muted playsinline disablepictureinpicture></video>
+        <span id="placeholder">小肥鱼</span>
+      </span>
+      <span id="workstation" aria-hidden="true">
+        <span id="keyboard"></span>
+        <span id="mouse">
+          <span id="mouse-left"></span>
+          <span id="mouse-right"></span>
+          <span id="mouse-wheel"></span>
+        </span>
+      </span>
+      <canvas id="arms" aria-hidden="true"></canvas>
+      <span id="shift-clock" aria-label="上班计时"><span class="status-dot"></span>上班 <span id="elapsed">00:00</span></span>
+    </button>
+    <section id="leave-request" aria-label="小肥鱼申请下班" hidden>
+      <span>小肥鱼</span>
+      <p>我可以下班了吗？</p>
+      <button type="button" data-leave="yes">是</button>
+      <button type="button" data-leave="no">否</button>
+    </section>
+    <dialog id="tools" aria-labelledby="tools-title">
+      <header class="tools-header">
+        <span class="tools-title"><span class="status-dot"></span><strong id="tools-title">小肥鱼</strong><span class="role-status">在岗</span></span>
+        <button type="button" data-command="close" class="tools-close" aria-label="关闭工具菜单">×</button>
+      </header>
+      <button type="button" data-command="handoff" id="tools-handoff" class="tools-primary">交班给豆包 <span aria-hidden="true">↗</span></button>
+      <button type="button" data-command="idle">播放待机 <span aria-hidden="true">▷</span></button>
+      <button type="button" data-command="toggle-tracking" class="with-switch" aria-pressed="true">跟随键鼠<span class="switch" aria-hidden="true"></span></button>
+      <button type="button" data-command="toggle-sound" class="with-switch" aria-pressed="true">声音<span class="switch" aria-hidden="true"></span></button>
+      <button type="button" data-command="request-leave" id="tools-request">触发下班申请 <span aria-hidden="true">▷</span></button>
+      <button type="button" data-command="reset-position">找回桌宠 <span aria-hidden="true">⌾</span></button>
+      <details id="leave-settings">
+        <summary>下班申请设置</summary>
+        <form id="leave-form">
+          <label for="leave-frequency">自动申请频率</label>
+          <select id="leave-frequency">
+            <option value="off">关闭</option>
+            <option value="low">低 · 30 分钟</option>
+            <option value="medium" selected>中 · 10 分钟</option>
+            <option value="high">高 · 3 分钟</option>
+          </select>
+          <label for="leave-delay">弹出延迟（秒）</label><input id="leave-delay" type="number" min="0" max="30" required value="3">
+          <button type="submit" class="tools-primary">保存设置</button>
+          <output id="leave-settings-status" aria-live="polite"></output>
+        </form>
+      </details>
+      <button type="button" data-command="off-duty" class="tools-end">下班 <span aria-hidden="true">↘</span></button>
+    </dialog>
+  </body>
+</html>

@@ -1,0 +1,16 @@
+{
+  "name": "xiaofeiyu-doubao-desktop-pet",
+  "productName": "小肥鱼和豆包",
+  "version": "0.1.0",
+  "description": "小肥鱼和豆包桌宠",
+  "private": true,
+  "main": "main.cjs",
+  "scripts": {
+    "prestart": "node scripts/build-input.cjs",
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs"
+  },
+  "devDependencies": {
+    "electron": "45.6.1"
+  }
+}
