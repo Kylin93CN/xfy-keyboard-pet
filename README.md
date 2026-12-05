@@ -26,14 +26,16 @@
 
 ### 通过 AI Agent 下载
 
-从可信的项目仓库取得本页或下载脚本。脚本默认使用 GitHub 官方地址。国内网络需要加速时，附加 `-UseGhProxy`，脚本会给公开 Release 地址加上 `https://gh-proxy.org/` 前缀。两种方式都会校验同一个固定的 SHA-256，确认后才保留 ZIP。[GH-Proxy 使用文档](https://gh-proxy.com/docs/quick-start)
+从可信的项目仓库取得本页或下载脚本。脚本优先使用 Gitee 直链，下载失败或 SHA-256 校验失败时自动改用 GitHub 官方下载地址。脚本用同一个固定的 SHA-256 校验 ZIP，通过后才保留文件并输出路径。
 
 ```powershell
-.\scripts\download-windows-release.ps1 -UseGhProxy -OutputDirectory .\release
-Expand-Archive -LiteralPath .\release\xfy-keyboard-pet-v0.1.0-windows-x64-portable.zip -DestinationPath .\xfy-keyboard-pet-portable
+.\scripts\download-windows-release.ps1 -OutputDirectory .\release |
+    ForEach-Object { Expand-Archive -LiteralPath $_ -DestinationPath .\xfy-keyboard-pet-portable }
 ```
 
-如果 Agent 只有本页，可以用上面的 Gitee 链接直接下载 ZIP，解压前用 `Get-FileHash -Algorithm SHA256` 核对以下值。代理只用于公开文件，GitHub 登录和发布操作始终走官方地址。
+需要指定 GH-Proxy 时，给下载脚本加上 `-UseGhProxy`。这个参数直接通过代理下载 GitHub 的公开 Release 文件，仍会校验 SHA-256。[GH-Proxy 使用文档](https://gh-proxy.com/docs/quick-start)
+
+如果 Agent 只有本页，可以用上面的 Gitee 链接直接下载 ZIP，解压前用 `Get-FileHash -Algorithm SHA256` 核对以下值。
 
 ```text
 2aa4f38cab266516a34ebc566deac93e98671b3281181fde4b644e900f1af7ff
