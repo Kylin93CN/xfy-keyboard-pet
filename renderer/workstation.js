@@ -4,7 +4,9 @@ const workstation = (() => {
   const wheel = document.querySelector('#mouse-wheel');
   const stage = document.querySelector('#stage');
   const button = document.querySelector('#pet-button');
+  const sleeveCanvas = document.querySelector('#arm-bases');
   const canvas = document.querySelector('#arms');
+  const sleevePen = sleeveCanvas.getContext('2d');
   const pen = canvas.getContext('2d');
   const mouseButtons = ['#mouse-left', '#mouse-right', '#mouse-wheel'].map(id => document.querySelector(id));
   const rows = [
@@ -46,22 +48,16 @@ const workstation = (() => {
   }
 
   const reduceMotion = matchMedia('(prefers-reduced-motion: reduce)');
-  const hands = Array.from({ length: 2 }, () => ({ x: 0, y: 0, vx: 0, vy: 0, opacity: 0, initialized: false }));
+  const hands = [null, null];
   const palettes = {
     xiaofeiyu: {
-      sleeve: '#263868', seam: '#17274b', glow: '#557de2', roots: [.344, .632, .69],
-      reach: .125, sleeveOverlap: 7, sleeveWidth: 7.2,
-      trim: '#b69a74', cuff: '#fff0e5', skin: '#fff0dc', outline: '#916a68',
-      fingers: new Path2D('M-3 4 Q-2 4 -1.4 5.3 M1.9 5.9 Q2.4 7.1 2.1 8'),
-      palm: new Path2D('M-3.5 -1.5 Q0 -3 3.5 -1 Q5 1 4.6 5 Q4.4 8 2.7 8.2 Q1.9 9.1 .8 8.4 Q-.5 9.1 -1.4 7.5 L-2.7 5.5 Q-4.8 6.1 -4.8 3 Q-4.7 1 -3.5 -1.5Z'),
-      wrist: new Path2D('M-4.6 -3.6 Q0 -2.3 4.6 -3.6 L5 .3 Q4.4 1.8 2.6 1 Q1.6 2.6 0 1.4 Q-1.6 2.6 -2.6 1 Q-4.4 1.8 -5 .3Z'),
+      sleeve: '#252e59', sleeveLight: '#364776', seam: '#151d3d', glow: '#557de2', roots: [.338, .636, .627], reach: [53, 64],
+      parts: [handPart('xiaofeiyu-left', .38, 32, 35, 29, 9), handPart('xiaofeiyu-right', .38, 24, 27, 39, 8)],
     },
     doubao: {
-      sleeve: '#2d232a', seam: '#21191e', glow: '#db6871', roots: [.389, .596, .68],
-      trim: '#59444a', cuff: '#38282f', skin: '#ffe1d0', outline: '#91615c',
-      fingers: new Path2D('M-2.4 3.6 Q-.7 3.9 -1 5.9 M1.6 6 Q1.9 7.1 1.5 8'),
-      palm: new Path2D('M-2.8 -1.8 Q.5 -2.9 3.1 -.9 Q4.2 1.1 4 4.2 Q3.7 7.7 1.5 8.1 Q.4 8.9 -.5 7.5 L-1.6 5.9 Q-3.6 6.8 -4 4 Q-4.4 1.6 -2.8 -1.8Z'),
-      wrist: new Path2D('M-4.3 -3.7 Q0 -3 4.3 -3.7 L3.5 -.1 Q0 1 -3.5 -.1Z'),
+      sleeve: '#282326', sleeveLight: '#40383d', seam: '#171417', glow: '#db6871', roots: [.391, .597, .65], reach: [57, 73],
+      parts: [handPart('doubao-left', .47, 13, 42, 16, 20), handPart('doubao-right', .47, 15, 42, 15, 19)],
+      grip: handPart('doubao-mouse', .36, 10, 25, 32, 17),
     },
   };
   let role = 'xiaofeiyu';
@@ -73,120 +69,218 @@ const workstation = (() => {
   let mouseUntil = 0;
   let wheelTimer;
   let frame;
+  let lean = 0;
   let lastTime = 0;
   let stompFrame;
   let fracturePieces = [];
+
+  function handPart(name, scale, x, y, wristX, wristY) {
+    const image = new Image();
+    image.addEventListener('load', repaint, { once: true });
+    image.src = `parts/${name}.png`;
+    return { image, scale, x, y, angle: Math.atan2(y - wristY, x - wristX), length: Math.hypot(x - wristX, y - wristY) * scale };
+  }
 
   function center(element, box) {
     const rect = element.getBoundingClientRect();
     return { x: rect.left - box.left + rect.width / 2, y: rect.top - box.top + rect.height / 2 };
   }
 
-  function targetKeys(now, box) {
+  function targetKeys(now, box, roots) {
     const targets = [null, null];
-    const middle = center(board, box).x;
-    strikes = strikes.filter(strike => pressed.has(strike.index) || now < strike.until);
-    for (const { index } of strikes) {
+    const middle = (roots[0].x + roots[1].x) / 2;
+    for (const { index, at } of strikes) {
       const point = center(keyCaps[index], box);
       const side = point.x > middle ? 1 : 0;
-      targets[side] = point;
+      targets[side] = { ...point, at, mouse: false };
     }
     if (activeMouse || now < mouseUntil) {
       if (targets[0] && !targets[1]) targets[1] = targets[0];
-      targets[0] = center(mouseBody, box);
+      targets[0] = { ...center(mouseBody, box), mouse: true };
     }
     return targets;
   }
 
-  function drawArm(start, hand, side, palette, reach) {
-    const end = interaction.limitReach(start, hand, reach);
-    const dx = end.x - start.x;
-    const dy = end.y - start.y;
+  function keyboardEdge(box) {
+    const rearRow = board.lastElementChild;
+    const near = center(rearRow.lastElementChild, box);
+    const far = center(rearRow.firstElementChild, box);
+    const slope = (far.y - near.y) / (far.x - near.x || 1);
+    return { slope, y: near.y - 5 - near.x * slope };
+  }
+
+  function deviceFront(device, box, edge) {
+    const bounds = device.getBoundingClientRect();
+    const left = bounds.left - box.left - 3;
+    const right = bounds.right - box.left + 3;
+    const bottom = bounds.bottom - box.top + 3;
+    pen.beginPath();
+    if (!edge) {
+      const top = bounds.top - box.top + 1;
+      pen.rect(left, top, right - left, bottom - top);
+      pen.clip();
+      return;
+    }
+
+    pen.moveTo(left, edge.y + left * edge.slope);
+    pen.lineTo(right, edge.y + right * edge.slope);
+    pen.lineTo(right, bottom);
+    pen.lineTo(left, bottom);
+    pen.closePath();
+    pen.clip();
+  }
+
+  function drawSleeve(context, from, to, width, tipWidth, bend, palette) {
+    const dx = to.x - from.x;
+    const dy = to.y - from.y;
     const length = Math.hypot(dx, dy);
-    if (length < 4 || hand.opacity < .02) return;
+    if (length < 1) return;
     const nx = -dy / length;
     const ny = dx / length;
-    const { sleeveOverlap = 0, sleeveWidth = 5.4 } = palette;
-    const root = { x: start.x - dx / length * sleeveOverlap, y: start.y - dy / length * sleeveOverlap };
-    const bend = Math.min(5, length * .16) * (side ? 1 : -1);
-    const elbow = { x: start.x + dx * .48 + bend, y: start.y + dy * .61 - 3 };
+    const mx = (from.x + to.x) / 2;
+    const my = (from.y + to.y) / 2 + bend;
+    const midWidth = (width + tipWidth) / 2;
+    const fabric = context.createLinearGradient(mx - nx * midWidth, my - ny * midWidth,
+      mx + nx * midWidth, my + ny * midWidth);
+    fabric.addColorStop(0, palette.sleeve);
+    fabric.addColorStop(.35, palette.sleeveLight);
+    fabric.addColorStop(1, palette.sleeve);
+    context.beginPath();
+    context.moveTo(from.x - nx * width, from.y - ny * width);
+    context.quadraticCurveTo(mx - nx * midWidth, my - ny * midWidth, to.x - nx * tipWidth, to.y - ny * tipWidth);
+    context.lineTo(to.x + nx * tipWidth, to.y + ny * tipWidth);
+    context.quadraticCurveTo(mx + nx * midWidth, my + ny * midWidth, from.x + nx * width, from.y + ny * width);
+    context.closePath();
+    context.lineJoin = 'round';
+    context.fillStyle = fabric;
+    context.fill();
+    context.strokeStyle = palette.seam;
+    context.lineWidth = .9;
+    context.stroke();
+  }
+
+  function setLean(value) {
+    if (value === lean) return;
+    lean = value;
+    stage.style.setProperty('--reach-x', `${lean * 9}px`);
+    stage.style.setProperty('--reach-y', `${Math.abs(lean) * 3}px`);
+    stage.style.setProperty('--reach-angle', `${lean * 5}deg`);
+  }
+
+  function reachPose(roots, aims, reachable, dt) {
+    let sought = 0;
+    if (!reduceMotion.matches) {
+      for (const [side, aim] of aims.entries()) {
+        if (!reachable[side] || aim.mouse) continue;
+        const dx = aim.x - roots[side].x;
+        const amount = Math.min(1, Math.max(0, (Math.abs(dx) - 24) / 28)) * Math.sign(dx);
+        if (Math.abs(amount) > Math.abs(sought)) sought = amount;
+      }
+      const next = lean + (sought - lean) * (1 - Math.exp(-38 * dt));
+      setLean(Math.abs(next - sought) < .015 ? sought : next);
+    } else {
+      setLean(0);
+    }
+    const radians = lean * Math.PI / 36;
+    const pivotX = stage.offsetLeft + stage.offsetWidth / 2;
+    const pivotY = stage.offsetTop + stage.offsetHeight * .73;
+    const cos = Math.cos(radians);
+    const sin = Math.sin(radians);
+    return roots.map(({ x, y }) => ({
+      x: pivotX + (x - pivotX) * cos - (y - pivotY) * sin + lean * 9,
+      y: pivotY + (x - pivotX) * sin + (y - pivotY) * cos + Math.abs(lean) * 3,
+    }));
+  }
+
+  function drawArm(start, hand, side, palette, box) {
+    const dx = hand.x - start.x;
+    const dy = hand.y - start.y;
+    const length = Math.hypot(dx, dy);
+    if (length < 2) return;
+    const part = (hand.mouse && palette.grip) || palette.parts[side];
+    if (!part.image.naturalWidth) return;
+    const sleeveLength = Math.max(0, length - (part.length - 2));
+    const wrist = { x: start.x + dx * sleeveLength / length, y: start.y + dy * sleeveLength / length };
+    const root = { x: start.x - dx * 4 / length, y: start.y - dy * 4 / length };
+
+    // Keep the upper sleeve behind the hardware and join the cuff at the rear lip.
+    const edge = hand.mouse ? null : keyboardEdge(box);
+    const depth = edge ? wrist.y - (edge.y + wrist.x * edge.slope) : 0;
+    let seam = wrist;
+    if (edge && depth > 0) {
+      const x = wrist.x - Math.sign(dx) * Math.min(Math.abs(wrist.x - root.x), depth * .7);
+      seam = { x, y: edge.y + x * edge.slope - 1 };
+    }
+    drawSleeve(sleevePen, root, seam, 4.6, seam === wrist ? 2.6 : 3.6, -2, palette);
+
     pen.save();
-    pen.globalAlpha = hand.opacity;
-    pen.lineJoin = 'round';
-    pen.lineCap = 'round';
-    pen.beginPath();
-    pen.moveTo(root.x + nx * sleeveWidth, root.y + ny * sleeveWidth);
-    pen.quadraticCurveTo(elbow.x + nx * 5.8, elbow.y + ny * 5.8, end.x + nx * 3.9, end.y + ny * 3.9);
-    pen.lineTo(end.x - nx * 3.9, end.y - ny * 3.9);
-    pen.quadraticCurveTo(elbow.x - nx * 5.8, elbow.y - ny * 5.8, root.x - nx * sleeveWidth, root.y - ny * sleeveWidth);
-    pen.closePath();
-    pen.fillStyle = palette.sleeve;
-    pen.fill();
-    pen.strokeStyle = palette.seam;
-    pen.lineWidth = .8;
-    pen.stroke();
-    pen.translate(end.x, end.y);
-    pen.rotate(Math.atan2(dy, dx) - Math.PI / 2);
-    if (side) pen.scale(-1, 1);
-    pen.fillStyle = palette.skin;
-    pen.strokeStyle = palette.outline;
-    pen.fill(palette.palm);
-    pen.stroke(palette.palm);
-    pen.lineWidth = .6;
-    pen.stroke(palette.fingers);
-    pen.fillStyle = palette.cuff;
-    pen.strokeStyle = palette.seam;
-    pen.fill(palette.wrist);
-    pen.stroke(palette.wrist);
-    pen.beginPath();
-    pen.moveTo(-3.8, -5.2);
-    pen.quadraticCurveTo(0, -4.2, 3.8, -5.2);
-    pen.strokeStyle = palette.trim;
-    pen.stroke();
+    deviceFront(hand.mouse ? mouseBody : board, box, edge);
+    if (seam !== wrist) drawSleeve(pen, seam, wrist, 3.6, 2.6, -1.5, palette);
+    pen.translate(hand.x, hand.y);
+    pen.rotate(Math.atan2(dy, dx) - part.angle);
+    pen.scale(part.scale, part.scale);
+    pen.drawImage(part.image, -part.x, -part.y);
     pen.restore();
   }
 
   function draw(now) {
     frame = undefined;
+    strikes = strikes.filter(({ index, until }) => {
+      if (pressed.has(index) || now < until) return true;
+      keyCaps[index].classList.remove('pressed');
+      return false;
+    });
+    const pressing = strikes.some(({ until }) => now < until);
     const box = button.getBoundingClientRect();
     if (!box.width || !box.height) return;
     const ratio = devicePixelRatio || 1;
     const width = Math.round(box.width * ratio);
     const height = Math.round(box.height * ratio);
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
+    for (const context of [sleevePen, pen]) {
+      if (context.canvas.width !== width || context.canvas.height !== height) {
+        context.canvas.width = width;
+        context.canvas.height = height;
+      }
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      context.clearRect(0, 0, box.width, box.height);
     }
-    pen.setTransform(ratio, 0, 0, ratio, 0, 0);
-    pen.clearRect(0, 0, box.width, box.height);
     if (canvas.hidden) {
-      hands.forEach(hand => { hand.initialized = false; });
+      hands.fill(null);
+      if (pressing) repaint();
       return;
     }
     const dt = Math.min(.022, Math.max(.008, (now - lastTime) / 1000));
     lastTime = now;
     const palette = palettes[role];
-    const avatar = stage.getBoundingClientRect();
-    const reach = avatar.width * (palette.reach ?? .1);
-    const targets = targetKeys(now, box);
-    let settled = true;
-    for (const [side, hand] of hands.entries()) {
-      const start = { x: avatar.left - box.left + palette.roots[side] * avatar.width,
-        y: avatar.top - box.top + palette.roots[2] * avatar.height };
-      const target = targets[side] ? interaction.limitReach(start, targets[side], reach) : start;
-      if (!hand.initialized) Object.assign(hand, start, { vx: 0, vy: 0, opacity: 0, initialized: true });
-      const opacity = targets[side] ? 1 : 0;
+    const hoverLift = !reduceMotion.matches && button.matches(':hover') ? 2 : 0;
+    const roots = palette.roots.slice(0, 2).map(x => ({
+      x: stage.offsetLeft + x * stage.offsetWidth,
+      y: stage.offsetTop + palette.roots[2] * stage.offsetHeight - hoverLift,
+    }));
+    const targets = targetKeys(now, box, roots);
+    const reachable = targets.map((aim, side) => aim &&
+      Math.hypot(aim.x - roots[side].x, aim.y - roots[side].y) <= palette.reach[side] + (aim.mouse ? 9 : 0));
+    const previousLean = lean;
+    const posedRoots = reachPose(roots, targets, reachable, dt);
+    let settled = lean === previousLean;
+    for (const [side, aim] of targets.entries()) {
+      const start = posedRoots[side];
+      const hand = hands[side] ??= { ...start, mouse: false };
+      const inReach = reachable[side];
+      const target = inReach ? aim : start;
+      if (inReach) hand.mouse = aim.mouse;
+      const progress = inReach && !aim.mouse ? Math.max(0, Math.min(1, (now - aim.at) / 42)) : 0;
+      const lift = Math.sin(Math.PI * progress) * 2;
       if (reduceMotion.matches) {
-        Object.assign(hand, target, { opacity });
+        hand.x = target.x;
+        hand.y = target.y;
       } else {
-        hand.vx += ((target.x - hand.x) * 820 - hand.vx * 38) * dt;
-        hand.vy += ((target.y - hand.y) * 820 - hand.vy * 38) * dt;
-        hand.x += hand.vx * dt;
-        hand.y += hand.vy * dt;
-        hand.opacity += (opacity - hand.opacity) * Math.min(1, 19 * dt);
-        if (Math.hypot(target.x - hand.x, target.y - hand.y) > .25 || Math.abs(opacity - hand.opacity) > .025) settled = false;
+        const travel = 1 - Math.exp(-(inReach ? 68 : 48) * dt);
+        hand.x += (target.x - hand.x) * travel;
+        hand.y += (target.y - lift - hand.y) * travel;
+        if (Math.hypot(target.x - hand.x, target.y - hand.y) > .35) settled = false;
       }
-      drawArm(start, hand, side, palette, reach);
+      drawArm(start, hand, side, palette, box);
     }
     bursts = bursts.filter(burst => now - burst.at < 190);
     pen.lineWidth = 1;
@@ -207,7 +301,7 @@ const workstation = (() => {
       }
     }
     pen.globalAlpha = 1;
-    if (!settled || bursts.length || strikes.some(item => now < item.until) || now < mouseUntil) repaint();
+    if (!settled || pressing || bursts.length || now < mouseUntil) repaint();
   }
 
   function repaint() {
@@ -269,18 +363,17 @@ const workstation = (() => {
 
   function strike(index, now) {
     strikes = strikes.filter(item => item.index !== index);
-    strikes.push({ index, until: now + 145 });
+    strikes.push({ index, at: now, until: now + 64 });
+    keyCaps[index].classList.add('pressed');
     if (!reduceMotion.matches) bursts = [...bursts.slice(-15), { index, at: now }];
   }
 
   function render({ keys, keyPulse, buttons, mouse: nextMouse, scroll }) {
     const now = performance.now();
     const next = new Set(keys.filter(index => keyCaps[index]));
-    for (const index of pressed) if (!next.has(index)) keyCaps[index].classList.remove('pressed');
     let struck = false;
     for (const index of next) {
       if (pressed.has(index)) continue;
-      keyCaps[index].classList.add('pressed');
       strike(index, now);
       struck = true;
     }
@@ -293,8 +386,10 @@ const workstation = (() => {
       mouse = nextMouse;
     }
     mouseButtons.forEach((part, index) => part.classList.toggle('pressed', Boolean(buttons[index])));
+    const wasMouseDown = activeMouse;
     activeMouse = buttons.some(Boolean);
-    if (activeMouse || moved || scroll) mouseUntil = now + 160;
+    if (moved || scroll) mouseUntil = now + 135;
+    else if (wasMouseDown && !activeMouse) mouseUntil = now;
     if (scroll) {
       wheel.style.setProperty('--wheel-y', `${-scroll * 3}px`);
       wheel.classList.add('scrolled');
@@ -310,12 +405,17 @@ const workstation = (() => {
     restoreKeyboard,
     showHands(visible) {
       canvas.hidden = !visible;
-      if (!visible) bursts = [];
+      sleeveCanvas.hidden = !visible;
+      if (!visible) {
+        bursts = [];
+        setLean(0);
+      }
       repaint();
     },
     setRole(owner) {
       role = owner;
       button.dataset.role = owner;
+      hands.fill(null);
       repaint();
     },
   };

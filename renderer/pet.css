@@ -39,6 +39,8 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
   place-items: center;
   pointer-events: none;
   transform-origin: center 73%;
+  translate: var(--reach-x, 0px) var(--reach-y, 0px);
+  rotate: var(--reach-angle, 0deg);
   transform: rotate(var(--body-lean));
   transition: transform 150ms ease-out;
 }
@@ -70,6 +72,7 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
   position: absolute;
   inset: 0;
   pointer-events: none;
+  z-index: 2;
   transition: transform 220ms ease, opacity 180ms ease;
 }
 #pet-button:not(.dragging):has(#stage[data-action]:not([data-action="idle"])) #workstation { transform: translateY(38px); opacity: .5; }
@@ -95,6 +98,12 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
   transform: perspective(300px) rotate(-8deg) rotateX(19deg) skewX(-4deg);
 }
 #keyboard.fractured { visibility: hidden; }
+#pet-button:not(.dragging):has(#stage[data-action="idle"]) #keyboard {
+  top: 203px;
+  left: 97px;
+  transform: perspective(300px) rotate(-4deg) rotateX(19deg) skewX(-4deg);
+}
+#pet-button[data-role="doubao"]:not(.dragging):has(#stage[data-action="idle"]) #keyboard { top: 208px; }
 .keyboard-fragment { transition: translate 140ms ease-out, rotate 140ms ease-out; }
 .keyboard-fragment.near {
   clip-path: polygon(0 0, 42% 0, 36% 28%, 45% 45%, 34% 67%, 41% 100%, 0 100%);
@@ -137,7 +146,7 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
   transition: background-color 70ms, transform 70ms;
 }
 .key b { font-size: 5.3px; line-height: 1; font-weight: 700; transform: skewX(4deg) rotate(8deg); }
-.key.pressed { color: white; background: var(--accent); box-shadow: 0 0 6px var(--accent); transform: translateY(1px); }
+.key.pressed { color: white; background: var(--accent); transform: translateY(1px); }
 #mouse {
   --mouse-x: 0px;
   --mouse-y: 0px;
@@ -155,6 +164,8 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
   transition: transform 65ms ease-out;
 }
 #pet-button[data-role="doubao"] #mouse { left: 87px; }
+#pet-button:not(.dragging):has(#stage[data-action="idle"]) #mouse { top: 206px; left: 64px; }
+#pet-button[data-role="doubao"]:not(.dragging):has(#stage[data-action="idle"]) #mouse { top: 210px; }
 #mouse-left, #mouse-right { position: absolute; top: 0; width: 50%; height: 44%; box-sizing: border-box; border-bottom: 1px solid var(--case-shadow); }
 #mouse-left { left: 0; border-right: 1px solid var(--case-shadow); }
 #mouse-right { right: 0; }
@@ -162,7 +173,9 @@ html, body, #pet-button { width: 100%; height: 100%; margin: 0; overflow: hidden
 #mouse-wheel { position: absolute; top: 3px; left: 7px; width: 5px; height: 8px; border-radius: 3px; background: var(--case-shadow); transition: transform 65ms ease-out; }
 #mouse-wheel.pressed, #mouse-wheel.scrolled { background: var(--accent); }
 #mouse-wheel.scrolled { transform: translateY(var(--wheel-y, 0px)); }
-#arms { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; }
+#arm-bases, #arms { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; }
+#arm-bases { z-index: 1; }
+#arms { z-index: 3; }
 
 #shift-clock {
   position: absolute;

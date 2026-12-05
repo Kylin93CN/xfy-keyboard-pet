@@ -12,9 +12,9 @@
 
 ## Windows 免安装版
 
-下载 **v0.1.1 · Windows x64 免安装 ZIP**，完整解压后双击根目录的 `xfy-keyboard-pet.exe`。请保留解压后的目录结构。运行需要 Microsoft Edge WebView2。
+下载 **v0.1.2 · Windows x64 免安装 ZIP**，完整解压后双击根目录的 `xfy-keyboard-pet.exe`。请保留解压后的目录结构。运行需要 Microsoft Edge WebView2。
 
-[Gitee 直接下载 ZIP](https://gitee.com/kylin93/xfy-keyboard-pet/releases/download/v0.1.1/xfy-keyboard-pet-v0.1.1-windows-x64-portable.zip) · [Gitee SHA-256 校验文件](https://gitee.com/kylin93/xfy-keyboard-pet/releases/download/v0.1.1/xfy-keyboard-pet-v0.1.1-windows-x64-portable.zip.sha256) · [GitHub Release](https://github.com/Kylin93CN/xfy-keyboard-pet/releases/tag/v0.1.1) · [GH-Proxy 加速下载](https://gh-proxy.org/https://github.com/Kylin93CN/xfy-keyboard-pet/releases/download/v0.1.1/xfy-keyboard-pet-v0.1.1-windows-x64-portable.zip)
+[Gitee 直接下载 ZIP](https://gitee.com/kylin93/xfy-keyboard-pet/releases/download/v0.1.2/xfy-keyboard-pet-v0.1.2-windows-x64-portable.zip) · [Gitee SHA-256 校验文件](https://gitee.com/kylin93/xfy-keyboard-pet/releases/download/v0.1.2/xfy-keyboard-pet-v0.1.2-windows-x64-portable.zip.sha256) · [GitHub Release](https://github.com/Kylin93CN/xfy-keyboard-pet/releases/tag/v0.1.2) · [GH-Proxy 加速下载](https://gh-proxy.org/https://github.com/Kylin93CN/xfy-keyboard-pet/releases/download/v0.1.2/xfy-keyboard-pet-v0.1.2-windows-x64-portable.zip)
 
 | 免安装版文件 | 用途 |
 | --- | --- |
@@ -38,7 +38,7 @@
 如果 Agent 只有本页，可以用上面的 Gitee 链接直接下载 ZIP，解压前用 `Get-FileHash -Algorithm SHA256` 核对以下值。
 
 ```text
-5e47e2d20eeae1ad7e9533ef9f23e3ea988273a80feacd3f377b43d7f1752dae
+cef69fe089144f3bf43fed41ce02425506392732c3028e14ad09e49c4361b161
 ```
 
 ## 怎么玩

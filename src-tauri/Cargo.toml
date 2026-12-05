@@ -1,6 +1,6 @@
 [package]
 name = "xfy-keyboard-pet"
-version = "0.1.1"
+version = "0.1.2"
 description = "Xiaofeiyu and Doubao keyboard desktop pet"
 edition = "2021"
 
